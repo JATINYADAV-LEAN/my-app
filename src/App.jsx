@@ -1,40 +1,36 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import Notes from './Notes'
 import Tasks from './Tasks'
 
 function App() {
-  const [notes, setNotes] = useState(() => {
-    const saved = localStorage.getItem('notes')
-    return saved ? JSON.parse(saved) : []
-  })
-  const [text, setText] = useState('')
-
-  useEffect(() => {
-    localStorage.setItem('notes', JSON.stringify(notes))
-  }, [notes])
-
-  function addNote() {
-    if (text.trim() === '') return
-    setNotes([...notes, { id: Date.now(), text }])
-    setText('')
-  }
+  const [view, setView] = useState('notes')
 
   return (
-    <div style={{ maxWidth: 500, margin: '40px auto', fontFamily: 'sans-serif' }}>
-      <h1>My Notes</h1>
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Write a note..."
-      />
-      <button onClick={addNote}>Add</button>
+    <div className="app">
+      <h1>My Workspace</h1>
 
-      <ul>
-        {notes.map((note) => (
-          <li key={note.id}>{note.text}</li>
-        ))}
-      </ul>
+      <nav className="tabs">
+        <button
+          className={view === 'notes' ? 'tab active' : 'tab'}
+          onClick={() => setView('notes')}
+        >
+          Notes
+        </button>
+        <button
+          className={view === 'tasks' ? 'tab active' : 'tab'}
+          onClick={() => setView('tasks')}
+        >
+          Tasks
+        </button>
+      </nav>
 
-      <Tasks />
+      {/* Both stay mounted so reminders keep running on either tab */}
+      <div hidden={view !== 'notes'}>
+        <Notes />
+      </div>
+      <div hidden={view !== 'tasks'}>
+        <Tasks />
+      </div>
     </div>
   )
 }
