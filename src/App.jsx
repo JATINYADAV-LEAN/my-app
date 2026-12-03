@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import Tasks from './Tasks'
 
 function App() {
   const [notes, setNotes] = useState(() => {
@@ -32,6 +33,8 @@ function App() {
           <li key={note.id}>{note.text}</li>
         ))}
       </ul>
+
+      <Tasks />
     </div>
   )
 }
