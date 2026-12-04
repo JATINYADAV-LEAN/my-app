@@ -12,7 +12,7 @@ A personal workspace app with notes, tasks, reminders, and projects. Notes use M
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) (version 18 or newer) and npm.
+You need [Node.js](https://nodejs.org/) (a current LTS release) and npm.
 
 ```bash
 git clone https://github.com/JATINYADAV-LEAN/my-app.git
