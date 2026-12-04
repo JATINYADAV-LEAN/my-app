@@ -1,30 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 
-function Notes() {
-  const [notes, setNotes] = useState(() => {
-    const saved = localStorage.getItem('notes')
-    return saved ? JSON.parse(saved) : []
-  })
+function Notes({ notes, onAdd, onDelete }) {
   const [text, setText] = useState('')
 
-  useEffect(() => {
-    localStorage.setItem('notes', JSON.stringify(notes))
-  }, [notes])
-
-  function addNote(e) {
+  function handleSubmit(e) {
     e.preventDefault()
     if (text.trim() === '') return
-    setNotes([{ id: Date.now(), text: text.trim() }, ...notes])
+    onAdd(text.trim())
     setText('')
-  }
-
-  function deleteNote(id) {
-    setNotes(notes.filter((n) => n.id !== id))
   }
 
   return (
     <section>
-      <form className="add-form" onSubmit={addNote}>
+      <form className="add-form" onSubmit={handleSubmit}>
         <input
           className="field"
           value={text}
@@ -44,7 +32,7 @@ function Notes() {
               <p className="item-text">{note.text}</p>
               <button
                 className="delete"
-                onClick={() => deleteNote(note.id)}
+                onClick={() => onDelete(note.id)}
                 aria-label="Delete note"
               >
                 ×
