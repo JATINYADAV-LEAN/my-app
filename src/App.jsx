@@ -2,20 +2,66 @@ import { useState, useEffect } from 'react'
 import Notes from './Notes'
 import Tasks from './Tasks'
 
-const NAV = [
-  { id: 'tasks', label: 'Tasks', icon: '✅' },
+const BASE_NAV = [
+  { id: 'today', label: 'Today', icon: '📅' },
+  { id: 'upcoming', label: 'Upcoming', icon: '🗓️' },
+  { id: 'inbox', label: 'Inbox', icon: '📥' },
   { id: 'notes', label: 'Notes', icon: '📝' },
 ]
 
-function loadFromStorage(key) {
+function loadFromStorage(key, fallback = []) {
   const saved = localStorage.getItem(key)
-  return saved ? JSON.parse(saved) : []
+  return saved ? JSON.parse(saved) : fallback
+}
+
+function isSameDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  )
+}
+
+// Which tasks belong to a view
+function tasksForView(view, tasks) {
+  const now = new Date()
+
+  if (view === 'today') {
+    return tasks.filter((t) => {
+      if (t.done || !t.dueAt) return false
+      const due = new Date(t.dueAt)
+      return due < now || isSameDay(due, now)
+    })
+  }
+
+  if (view === 'upcoming') {
+    return tasks
+      .filter((t) => {
+        if (t.done || !t.dueAt) return false
+        const due = new Date(t.dueAt)
+        return due > now && !isSameDay(due, now)
+      })
+      .sort((a, b) => new Date(a.dueAt) - new Date(b.dueAt))
+  }
+
+  if (view === 'inbox') {
+    return tasks.filter((t) => (t.project ?? 'Inbox') === 'Inbox')
+  }
+
+  if (view.startsWith('project:')) {
+    const name = view.slice('project:'.length)
+    return tasks.filter((t) => t.project === name)
+  }
+
+  return []
 }
 
 function App() {
-  const [view, setView] = useState('tasks')
+  const [view, setView] = useState('today')
   const [notes, setNotes] = useState(() => loadFromStorage('notes'))
   const [tasks, setTasks] = useState(() => loadFromStorage('tasks'))
+  const [projects, setProjects] = useState(() => loadFromStorage('projects'))
+  const [newProject, setNewProject] = useState('')
 
   useEffect(() => {
     localStorage.setItem('notes', JSON.stringify(notes))
@@ -24,6 +70,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('tasks', JSON.stringify(tasks))
   }, [tasks])
+
+  useEffect(() => {
+    localStorage.setItem('projects', JSON.stringify(projects))
+  }, [projects])
 
   // Reminders live in App so they run no matter which page is open
   useEffect(() => {
@@ -54,10 +104,18 @@ function App() {
     setNotes((prev) => prev.filter((n) => n.id !== id))
   }
 
-  function addTask({ text, dueAt }) {
+  function addTask({ text, dueAt, priority, project }) {
     setTasks((prev) => [
       ...prev,
-      { id: Date.now(), text, done: false, dueAt: dueAt || null, notified: false },
+      {
+        id: Date.now(),
+        text,
+        done: false,
+        dueAt: dueAt || null,
+        notified: false,
+        priority,
+        project,
+      },
     ])
   }
 
@@ -69,35 +127,75 @@ function App() {
     setTasks((prev) => prev.filter((t) => t.id !== id))
   }
 
-  const current = NAV.find((item) => item.id === view)
+  function handleAddProject(e) {
+    e.preventDefault()
+    const name = newProject.trim()
+    if (!name || name === 'Inbox' || projects.includes(name)) return
+    setProjects((prev) => [...prev, name])
+    setNewProject('')
+    setView(`project:${name}`)
+  }
+
+  const isProjectView = view.startsWith('project:')
+  const projectName = isProjectView ? view.slice('project:'.length) : null
+  const pageTitle = isProjectView
+    ? projectName
+    : BASE_NAV.find((item) => item.id === view)?.label
+
+  function renderNav(id, icon, label) {
+    const count =
+      id === 'notes' ? null : tasksForView(id, tasks).filter((t) => !t.done).length
+
+    return (
+      <button
+        key={id}
+        className={view === id ? 'nav-item active' : 'nav-item'}
+        onClick={() => setView(id)}
+      >
+        <span aria-hidden="true">{icon}</span>
+        {label}
+        {count > 0 && <span className="count">{count}</span>}
+      </button>
+    )
+  }
 
   return (
     <div className="layout">
       <aside className="sidebar">
         <h1 className="brand">My Workspace</h1>
-        <nav>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              className={view === item.id ? 'nav-item active' : 'nav-item'}
-              onClick={() => setView(item.id)}
-            >
-              <span aria-hidden="true">{item.icon}</span>
-              {item.label}
-            </button>
-          ))}
+
+        <nav className="nav-group">
+          {BASE_NAV.map((item) => renderNav(item.id, item.icon, item.label))}
         </nav>
+
+        <h3 className="nav-heading">Projects</h3>
+        <nav className="nav-group">
+          {projects.map((name) => renderNav(`project:${name}`, '📁', name))}
+        </nav>
+
+        <form className="project-form" onSubmit={handleAddProject}>
+          <input
+            className="field"
+            value={newProject}
+            onChange={(e) => setNewProject(e.target.value)}
+            placeholder="New project"
+            aria-label="New project name"
+          />
+          <button className="btn-primary" type="submit">+</button>
+        </form>
       </aside>
 
       <main className="main">
-        <h2 className="page-title">{current.label}</h2>
+        <h2 className="page-title">{pageTitle}</h2>
 
-        {view === 'notes' && (
+        {view === 'notes' ? (
           <Notes notes={notes} onAdd={addNote} onDelete={deleteNote} />
-        )}
-        {view === 'tasks' && (
+        ) : (
           <Tasks
-            tasks={tasks}
+            key={view}
+            tasks={tasksForView(view, tasks)}
+            projects={projects}
+            defaultProject={isProjectView ? projectName : 'Inbox'}
             onAdd={addTask}
             onToggle={toggleTask}
             onDelete={deleteTask}
