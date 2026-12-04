@@ -14,6 +14,15 @@ function loadFromStorage(key, fallback = []) {
   return saved ? JSON.parse(saved) : fallback
 }
 
+// Older notes stored only `text`. Convert them to title + body.
+function loadNotes() {
+  return loadFromStorage('notes').map((n) =>
+    n.title !== undefined
+      ? n
+      : { id: n.id, title: n.text ?? '', body: '', updatedAt: n.id }
+  )
+}
+
 function isSameDay(a, b) {
   return (
     a.getFullYear() === b.getFullYear() &&
@@ -58,7 +67,7 @@ function tasksForView(view, tasks) {
 
 function App() {
   const [view, setView] = useState('today')
-  const [notes, setNotes] = useState(() => loadFromStorage('notes'))
+  const [notes, setNotes] = useState(loadNotes)
   const [tasks, setTasks] = useState(() => loadFromStorage('tasks'))
   const [projects, setProjects] = useState(() => loadFromStorage('projects'))
   const [newProject, setNewProject] = useState('')
@@ -96,8 +105,17 @@ function App() {
     return () => clearInterval(timer)
   }, [tasks])
 
-  function addNote(text) {
-    setNotes((prev) => [{ id: Date.now(), text }, ...prev])
+  // Returns the new note's id so the Notes page can select it
+  function createNote() {
+    const id = Date.now()
+    setNotes((prev) => [{ id, title: '', body: '', updatedAt: id }, ...prev])
+    return id
+  }
+
+  function updateNote(id, changes) {
+    setNotes((prev) =>
+      prev.map((n) => (n.id === id ? { ...n, ...changes, updatedAt: Date.now() } : n))
+    )
   }
 
   function deleteNote(id) {
@@ -186,10 +204,15 @@ function App() {
       </aside>
 
       <main className="main">
-        <h2 className="page-title">{pageTitle}</h2>
+        {view !== 'notes' && <h2 className="page-title">{pageTitle}</h2>}
 
         {view === 'notes' ? (
-          <Notes notes={notes} onAdd={addNote} onDelete={deleteNote} />
+          <Notes
+            notes={notes}
+            onCreate={createNote}
+            onUpdate={updateNote}
+            onDelete={deleteNote}
+          />
         ) : (
           <Tasks
             key={view}

@@ -1,47 +1,90 @@
 import { useState } from 'react'
+import ReactMarkdown from 'react-markdown'
 
-function Notes({ notes, onAdd, onDelete }) {
-  const [text, setText] = useState('')
+function Notes({ notes, onCreate, onUpdate, onDelete }) {
+  const [selectedId, setSelectedId] = useState(null)
 
-  function handleSubmit(e) {
-    e.preventDefault()
-    if (text.trim() === '') return
-    onAdd(text.trim())
-    setText('')
+  // Newest first, sorted by creation so the list doesn't jump while you type
+  const sorted = [...notes].sort((a, b) => b.id - a.id)
+  const selected = sorted.find((n) => n.id === selectedId) ?? sorted[0] ?? null
+
+  function handleCreate() {
+    setSelectedId(onCreate())
+  }
+
+  function handleDelete() {
+    if (!selected) return
+    if (!window.confirm(`Delete "${selected.title || 'Untitled'}"?`)) return
+    onDelete(selected.id)
+    setSelectedId(null)
   }
 
   return (
-    <section>
-      <form className="add-form" onSubmit={handleSubmit}>
-        <input
-          className="field"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Write a note..."
-          aria-label="New note"
-        />
-        <button className="btn-primary" type="submit">Add</button>
-      </form>
+    <div className="notes-layout">
+      <aside className="note-list">
+        <button className="btn-primary full" onClick={handleCreate}>
+          + New note
+        </button>
 
-      {notes.length === 0 ? (
-        <p className="empty">No notes yet. Write your first one above.</p>
-      ) : (
-        <ul className="list">
-          {notes.map((note) => (
-            <li key={note.id} className="item">
-              <p className="item-text">{note.text}</p>
-              <button
-                className="delete"
-                onClick={() => onDelete(note.id)}
-                aria-label="Delete note"
-              >
-                ×
+        {sorted.length === 0 ? (
+          <p className="empty">No notes yet.</p>
+        ) : (
+          <ul className="list">
+            {sorted.map((note) => (
+              <li key={note.id}>
+                <button
+                  className={note.id === selected?.id ? 'note-card active' : 'note-card'}
+                  onClick={() => setSelectedId(note.id)}
+                >
+                  <strong>{note.title || 'Untitled'}</strong>
+                  <span>{note.body.slice(0, 60) || 'No content'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <section className="note-editor">
+        {selected ? (
+          <>
+            <input
+              className="title-input"
+              value={selected.title}
+              onChange={(e) => onUpdate(selected.id, { title: e.target.value })}
+              placeholder="Untitled"
+              aria-label="Note title"
+            />
+
+            <textarea
+              className="body-input"
+              value={selected.body}
+              onChange={(e) => onUpdate(selected.id, { body: e.target.value })}
+              placeholder="Start writing in Markdown..."
+              aria-label="Note body"
+            />
+
+            <p className="preview-label">Preview</p>
+            <div className="preview">
+              {selected.body.trim() ? (
+                <ReactMarkdown>{selected.body}</ReactMarkdown>
+              ) : (
+                <p className="meta">Nothing to preview yet.</p>
+              )}
+            </div>
+
+            <div className="note-editor-actions">
+              <span>Last edited {new Date(selected.updatedAt).toLocaleString()}</span>
+              <button className="danger-btn" onClick={handleDelete}>
+                Delete note
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+            </div>
+          </>
+        ) : (
+          <p className="empty">Select a note or create a new one.</p>
+        )}
+      </section>
+    </div>
   )
 }
 
