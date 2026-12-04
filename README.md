@@ -1,16 +1,55 @@
-# React + Vite
+# My Workspace
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A personal workspace app with notes, tasks, reminders, and projects. Notes use Markdown with `[[linked notes]]`, similar to Obsidian. Tasks have priorities, due dates, and Today, Upcoming, and Inbox views, similar to Todoist.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Notes:** Markdown editor with live preview, `[[Note title]]` links that create missing notes, and a "Linked from" list for backlinks
+- **Tasks:** priorities (P1 to P4), projects, and due dates
+- **Views:** Today, Upcoming, Inbox, and custom projects
+- **Reminders:** an alert when a task's due time passes
+- **Themes:** follows your system light or dark setting
 
-## React Compiler
+## Getting started
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+You need [Node.js](https://nodejs.org/) (version 18 or newer) and npm.
 
-## Expanding the ESLint configuration
+```bash
+git clone https://github.com/JATINYADAV-LEAN/my-app.git
+cd my-app
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Open the address shown in the terminal, usually `http://localhost:5173`.
+
+## Build for production
+
+```bash
+npm run build
+npm run preview
+```
+
+## Where your data is stored
+
+Everything is saved in your browser's `localStorage`. Nothing is sent to a server, and data stays on the device and browser where you created it. Clearing site data erases it.
+
+## Known limitations
+
+- **Reminders only fire while the app is open** in a browser tab. Browsers don't allow a web page to notify you once it's closed.
+- Reminders check every 30 seconds, so an alert can be up to 30 seconds late.
+- Data is not synced between devices yet.
+
+## Roadmap
+
+- Export notes as Markdown files
+- Sync between devices
+- Search across notes and tasks
+
+## Contributing
+
+Issues and pull requests are welcome. Please open an issue first to discuss larger changes.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
